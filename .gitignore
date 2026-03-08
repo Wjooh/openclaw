@@ -1,0 +1,5 @@
+/.env
+/.openclaw
+/invoices
+/temp_invoices
+.DS_Store
