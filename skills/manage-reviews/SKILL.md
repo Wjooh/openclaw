@@ -93,33 +93,14 @@ When the user manually sends a new review in chat to be published on the website
 ### 8. Rendering for SMM (Remotion)
 
 When the user asks to render a review for social media or SMM (e.g., "render review 217"):
-1. Fetch the review data via `mcporter call tadaaa.get_review id:<id>`.
-2. Format the review data into a JSON file for Remotion. Ensure you include the `city_name` (e.g., "London" if `city_id` is 1) and a `slug` (e.g., "customer-name-review"). Note that the `rating` field must be provided (e.g., 5).
-   **Required format:**
-   ```json
-   {
-     "name": "Customer Name",
-     "text": "Review text...",
-     "city_name": "London",
-     "rating": 5,
-     "slug": "customer-name-review",
-     "media": {
-       "photos": [{ "url": "https://..." }],
-       "videos": [{ "url": "https://..." }]
-     }
-   }
-   ```
-3. Save this JSON file in the remotion directory: `~/remotion/<slug>.json`.
-4. Run the Remotion rendering script using Bun. The command takes the input JSON file and an output directory. The review might contain multiple media items (e.g., 2 photos and 1 video), and the script will generate a separate file for each (e.g., `<slug>-0.jpg`, `<slug>-1.mp4`).
+1. Call the dedicated MCP tool to automatically fetch and render the media:
    ```bash
-   cd ~/remotion && ~/.bun/bin/bun run scripts/render-review-media.ts <slug>.json out/<slug>
+   mcporter call tadaaa.render_review_slides review_id:<id>
    ```
-5. Check the output directory (`~/remotion/out/<slug>`) using `ls -la`. You will likely see multiple files (e.g., `.jpg` and `.mp4`).
-6. **Important**: Before sending the files via the `message` tool, you must copy ALL generated files to the workspace directory (`/home/openclaw/.openclaw/workspace/`) to avoid permission errors.
+2. The tool will return a JSON array containing absolute paths to the rendered files (e.g., `["/tmp/remotion-render-217-xyz/review-217-0.jpg", "/tmp/..."]`).
+3. **Important**: Before sending the files via the `message` tool, you must copy ALL generated files from their temporary paths to the workspace directory (`/home/openclaw/.openclaw/workspace/`) to avoid permission errors.
    ```bash
-   cp ~/remotion/out/<slug>/* /home/openclaw/.openclaw/workspace/
+   cp /tmp/remotion-render-<id>-xyz/* /home/openclaw/.openclaw/workspace/
    ```
-7. Send ALL the copied media files to the user using the `message` tool, calling it once for each file (`action="send"`, `media="/home/openclaw/.openclaw/workspace/file.jpg"`).
-8. Clean up the temporary JSON and copied media files using `rm`.
-
-**Source of Truth**: This skill defines the exact sequence for review management. The cron job should simply trigger this logic.
+4. Send ALL the copied media files to the user using the `message` tool, calling it once for each file (`action="send"`, `media="/home/openclaw/.openclaw/workspace/file.jpg"`).
+5. Clean up the copied media files from your workspace using `rm`.
